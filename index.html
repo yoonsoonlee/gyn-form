@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="부인과 문진">
+<title>부인과 내원 전 문진표</title>
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f7f8fa;color:#1a1a1a;min-height:100vh}
+  .app{max-width:480px;margin:0 auto;padding:0 0 40px}
+
+  /* Header */
+  .header{background:#fff;padding:16px 20px 12px;border-bottom:1px solid #eee;position:sticky;top:0;z-index:10}
+  .header h1{font-size:16px;font-weight:600;color:#1a1a1a}
+  .header p{font-size:12px;color:#888;margin-top:2px}
+
+  /* Progress */
+  .progress-wrap{padding:12px 20px 0;background:#fff;border-bottom:1px solid #eee}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:#888;margin-bottom:8px}
+  .progress-bar-bg{height:4px;background:#eee;border-radius:2px;margin-bottom:12px}
+  .progress-bar{height:100%;border-radius:2px;background:#1D9E75;transition:width .3s}
+  .step-tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;padding-bottom:0}
+  .step-tabs::-webkit-scrollbar{display:none}
+  .step-tab{flex:0 0 auto;font-size:11px;padding:6px 12px;color:#aaa;border-bottom:2px solid transparent;white-space:nowrap;cursor:pointer}
+  .step-tab.active{color:#1D9E75;border-bottom-color:#1D9E75;font-weight:600}
+  .step-tab.done{color:#1D9E75}
+
+  /* Content */
+  .content{padding:20px}
+  .section-title{font-size:15px;font-weight:600;color:#1a1a1a;margin-bottom:16px}
+
+  /* Field */
+  .field{margin-bottom:22px}
+  .field-label{font-size:13px;font-weight:500;color:#555;margin-bottom:8px;display:block}
+  .field-label.required::after{content:" *";color:#E24B4A}
+
+  /* Chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 14px;border-radius:20px;font-size:13px;border:1px solid #ddd;background:#fff;color:#444;cursor:pointer;transition:all .15s;user-select:none}
+  .chip.on{border-color:#1D9E75;background:#E1F5EE;color:#0F6E56;font-weight:500}
+
+  /* Radio */
+  .radio-group{display:flex;flex-wrap:wrap;gap:8px}
+  .radio-btn{padding:9px 16px;border-radius:20px;font-size:13px;border:1px solid #ddd;background:#fff;color:#444;cursor:pointer;transition:all .15s;user-select:none}
+  .radio-btn.on{border-color:#1D9E75;background:#E1F5EE;color:#0F6E56;font-weight:500}
+
+  /* Inputs */
+  input[type=text],input[type=date],textarea,select{
+    width:100%;padding:11px 14px;border:1px solid #ddd;border-radius:10px;
+    font-size:14px;font-family:inherit;background:#fff;color:#1a1a1a;outline:none;
+    transition:border .15s}
+  input[type=text]:focus,input[type=date]:focus,textarea:focus,select:focus{border-color:#1D9E75}
+  textarea{resize:vertical;min-height:80px;line-height:1.5}
+
+  /* Counter */
+  .counter{display:flex;align-items:center;gap:14px}
+  .counter-btn{width:38px;height:38px;border-radius:50%;border:1px solid #ddd;background:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#444;transition:background .1s}
+  .counter-btn:active{background:#eee}
+  .counter-val{font-size:20px;font-weight:600;min-width:30px;text-align:center}
+
+  /* VAS */
+  .vas-display{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:#f7f8fa;border-radius:12px;padding:12px 14px}
+  .vas-face{font-size:32px}
+  .vas-score{font-size:24px;font-weight:700}
+  .vas-label{font-size:12px;color:#888;margin-top:2px}
+  .vas-bar-wrap{position:relative;margin-bottom:6px}
+  .vas-gradient{height:10px;border-radius:5px;background:linear-gradient(to right,#1D9E75,#EF9F27,#E24B4A)}
+  .vas-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none;transition:left .1s}
+  input[type=range]{width:100%;height:24px;opacity:0;cursor:pointer;margin-top:-8px;position:relative;z-index:2}
+  .vas-ticks{display:flex;justify-content:space-between;font-size:10px;color:#aaa;margin-top:4px}
+
+  /* Summary */
+  .summary-card{background:#fff;border-radius:14px;border:1px solid #eee;overflow:hidden;margin-bottom:16px}
+  .summary-section{padding:14px 16px;border-bottom:1px solid #f0f0f0}
+  .summary-section:last-child{border-bottom:none}
+  .summary-section-title{font-size:11px;font-weight:600;color:#1D9E75;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+  .summary-row{display:flex;gap:8px;padding:5px 0;font-size:13px}
+  .summary-lbl{color:#888;min-width:100px;flex-shrink:0}
+  .summary-val{color:#1a1a1a;font-weight:500;flex:1}
+  .badge-info{background:#E1F5EE;color:#0F6E56;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:500;display:inline-block;margin-bottom:14px}
+
+  /* Buttons */
+  .btn-row{display:flex;gap:10px;padding:0 20px;margin-top:8px}
+  .btn-primary{flex:1;padding:14px;border-radius:12px;border:none;background:#1D9E75;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s}
+  .btn-primary:active{background:#0F6E56}
+  .btn-primary:disabled{background:#ccc;cursor:default}
+  .btn-secondary{padding:14px 18px;border-radius:12px;border:1px solid #ddd;background:#fff;color:#666;font-size:14px;cursor:pointer}
+  .btn-secondary:active{background:#f0f0f0}
+  .btn-outline{flex:1;padding:14px;border-radius:12px;border:1.5px solid #1D9E75;background:#fff;color:#1D9E75;font-size:14px;font-weight:600;cursor:pointer}
+
+  /* Print */
+  @media print{
+    .header,.progress-wrap,.btn-row,.no-print{display:none!important}
+    body{background:#fff}
+    .summary-card{border:1px solid #ccc!important;box-shadow:none!important}
+    @page{margin:15mm}
+  }
+
+  /* Install banner */
+  .install-banner{margin:12px 20px;background:#fff;border:1px solid #b2dfdb;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+  .install-banner p{font-size:12px;color:#444;flex:1}
+  .install-banner button{font-size:12px;padding:6px 12px;border-radius:8px;border:none;background:#1D9E75;color:#fff;cursor:pointer;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>부인과 내원 전 문진표</h1>
+    <p>The Good Moonwha Hospital · 부인종양센터</p>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span id="step-name">기본 정보</span>
+      <span id="step-count">1 / 8</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar" id="pbar" style="width:12.5%"></div></div>
+  </div>
+
+  <div id="install-banner" class="install-banner" style="display:none">
+    <p>📲 홈 화면에 앱으로 추가하면 오프라인에서도 사용 가능합니다</p>
+    <button id="install-btn">설치</button>
+  </div>
+
+  <div class="content" id="content"></div>
+
+  <div class="btn-row" id="btn-row"></div>
+</div>
+
+<script>
+const STEPS = ["기본 정보","주증상","현병력","월경력","산과력","과거력·약물","가족력","요약"];
+
+let state = {
+  age:"", menopause:"",
+  complaints:[], complaintEtc:"",
+  duration:"", durationUnit:"일", pain:5, painTouched:false, symptomDetail:"",
+  lmp:"", cycle:"", dysmenorrhea:"", amenorrhea:"",
+  gravida:0, para:0, abortion:0, csection:0,
+  gynHx:[], gynHxEtc:"", meds:[], medEtc:"", allergy:"",
+  famHx:[], famHxEtc:"", notes:""
+};
+
+let currentStep = 0;
+
+const COMPLAINTS = ["하복부 통증","비정상 질출혈","냉·분비물 이상","골반 압박감","배뇨 이상","성교통","생리 불순","폐경 후 출혈","복부 팽만","기타"];
+const GYN_HX = ["자궁근종","자궁내막증","난소낭종","자궁경부이형성증(CIN)","자궁내막 용종","골반염(PID)","자궁·난소 수술","기타"];
+const MEDS = ["경구피임약","호르몬대체요법(HRT)","혈압약","당뇨약","항응고제","기타"];
+const FAM_HX = ["자궁경부암","자궁내막암","난소암","유방암","대장암","기타"];
+
+function chips(items, key, etcKey, etcLabel) {
+  const etcChecked = state[key].includes("기타");
+  return `
+    <div class="chips">
+      ${items.map(c=>`<div class="chip ${state[key].includes(c)?'on':''}" onclick="toggleArr('${key}','${c}')">${c}</div>`).join('')}
+    </div>
+    ${etcKey && etcChecked ? `<div style="margin-top:10px">
+      <input type="text" placeholder="${etcLabel}" value="${state[etcKey]}" oninput="setState('${etcKey}',this.value)">
+    </div>` : ''}`;
+}
+
+function radio(options, key) {
+  return `<div class="radio-group">${options.map(o=>`
+    <div class="radio-btn ${state[key]===o?'on':''}" onclick="setState('${key}','${o}')">${o}</div>`).join('')}
+  </div>`;
+}
+
+function counter(key, label) {
+  return `<div class="field">
+    <label class="field-label">${label}</label>
+    <div class="counter">
+      <div class="counter-btn" onclick="setState('${key}',Math.max(0,(state.${key}||0)-1))">−</div>
+      <div class="counter-val" id="cnt-${key}">${state[key]}</div>
+      <div class="counter-btn" onclick="setState('${key}',(state.${key}||0)+1)">+</div>
+    </div>
+  </div>`;
+}
+
+function vasColor(v) { return v<=3?'#1D9E75':v<=6?'#EF9F27':'#E24B4A'; }
+function vasFace(v) {
+  if(!state.painTouched) return '😐';
+  if(v===0) return '😊'; if(v<=2) return '🙂'; if(v<=4) return '😐';
+  if(v<=6) return '😟'; if(v<=8) return '😣'; return '😭';
+}
+function vasLabel(v) {
+  if(!state.painTouched) return '슬라이더를 움직여 주세요';
+  if(v===0) return '통증 없음'; if(v<=3) return '경미한 통증';
+  if(v<=6) return '중등도 통증'; if(v<=8) return '심한 통증'; return '극심한 통증';
+}
+
+function vasWidget() {
+  const v = state.pain, pct = v*10;
+  const col = state.painTouched ? vasColor(v) : '#ccc';
+  return `
+    <div class="vas-display">
+      <div class="vas-face">${vasFace(v)}</div>
+      <div>
+        <div class="vas-score" style="color:${col}">${state.painTouched ? v+' / 10' : '—'}</div>
+        <div class="vas-label">${vasLabel(v)}</div>
+      </div>
+    </div>
+    <div class="vas-bar-wrap">
+      <div class="vas-gradient"></div>
+      <div class="vas-thumb" id="vas-thumb" style="left:${pct}%;background:${col}"></div>
+      <input type="range" min="0" max="10" step="1" value="${v}"
+        oninput="updateVas(this.value)" onchange="updateVas(this.value)">
+    </div>
+    <div class="vas-ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span></div>`;
+}
+
+function updateVas(val) {
+  state.pain = parseInt(val);
+  state.painTouched = true;
+  const v = state.pain, pct = v*10, col = vasColor(v);
+  const face = document.querySelector('.vas-face');
+  const score = document.querySelector('.vas-score');
+  const label = document.querySelector('.vas-label');
+  const thumb = document.getElementById('vas-thumb');
+  if(face) face.textContent = vasFace(v);
+  if(score){ score.textContent = v+' / 10'; score.style.color = col; }
+  if(label) label.textContent = vasLabel(v);
+  if(thumb){ thumb.style.left = pct+'%'; thumb.style.background = col; }
+}
+
+function stepContent(s) {
+  switch(s) {
+    case 0: return `
+      <div class="section-title">기본 정보를 입력해 주세요</div>
+      <div class="field">
+        <label class="field-label required">나이</label>
+        <input type="text" inputmode="numeric" placeholder="예: 45" value="${state.age}"
+          oninput="setState('age',this.value)" style="max-width:120px">
+      </div>
+      <div class="field">
+        <label class="field-label required">폐경 여부</label>
+        ${radio(["폐경 전","폐경 후","모름"],"menopause")}
+      </div>`;
+
+    case 1: return `
+      <div class="section-title">주요 증상</div>
+      <div class="field">
+        <label class="field-label required">해당하는 증상을 모두 선택해 주세요</label>
+        ${chips(COMPLAINTS,"complaints","complaintEtc","기타 증상을 입력하세요")}
+      </div>`;
+
+    case 2: return `
+      <div class="section-title">현병력</div>
+      <div class="field">
+        <label class="field-label">증상 시작 기간</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" inputmode="numeric" placeholder="숫자" value="${state.duration}"
+            oninput="setState('duration',this.value)" style="width:80px">
+          ${radio(["일","주","개월","년"],"durationUnit")}
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">통증 강도 (VAS)</label>
+        ${vasWidget()}
+      </div>
+      <div class="field">
+        <label class="field-label">증상 세부 내용 (선택)</label>
+        <textarea placeholder="증상이 언제, 어떻게 나타나는지 자유롭게 적어주세요" oninput="setState('symptomDetail',this.value)">${state.symptomDetail}</textarea>
+      </div>`;
+
+    case 3: return `
+      <div class="section-title">월경력</div>
+      <div class="field">
+        <label class="field-label">마지막 월경일 (LMP)</label>
+        <input type="date" value="${state.lmp}" onchange="setState('lmp',this.value)">
+      </div>
+      <div class="field">
+        <label class="field-label">월경 주기</label>
+        ${radio(["21일 미만","21–35일","35일 초과","불규칙"],"cycle")}
+      </div>
+      <div class="field">
+        <label class="field-label">생리통 정도</label>
+        ${radio(["없음","경미","중등도","심함"],"dysmenorrhea")}
+      </div>
+      <div class="field">
+        <label class="field-label">무월경 여부</label>
+        ${radio(["없음","3개월 이상 없음","폐경(해당 없음)"],"amenorrhea")}
+      </div>`;
+
+    case 4: return `
+      <div class="section-title">산과력</div>
+      ${counter("gravida","임신 횟수 (Gravida)")}
+      ${counter("para","출산 횟수 (Para)")}
+      ${counter("abortion","유산 횟수 (Abortion)")}
+      ${counter("csection","제왕절개 횟수 (C-section)")}`;
+
+    case 5: return `
+      <div class="section-title">과거력 · 약물 · 알레르기</div>
+      <div class="field">
+        <label class="field-label">과거 부인과 병력</label>
+        ${chips(GYN_HX,"gynHx","gynHxEtc","기타 병력 또는 수술명")}
+      </div>
+      <div class="field">
+        <label class="field-label">현재 복용 약물</label>
+        ${chips(MEDS,"meds","medEtc","기타 약물명")}
+      </div>
+      <div class="field">
+        <label class="field-label">알레르기 (약물·음식)</label>
+        <input type="text" placeholder="없으면 '없음'으로 입력" value="${state.allergy}"
+          oninput="setState('allergy',this.value)">
+      </div>`;
+
+    case 6: return `
+      <div class="section-title">가족력</div>
+      <div class="field">
+        <label class="field-label">가족 중 해당하는 병력을 선택해 주세요 (1차 친족)</label>
+        ${chips(FAM_HX,"famHx","famHxEtc","기타 암 종류")}
+      </div>
+      <div class="field">
+        <label class="field-label">추가 전달 사항 (선택)</label>
+        <textarea placeholder="의사에게 전달하고 싶은 내용" oninput="setState('notes',this.value)">${state.notes}</textarea>
+      </div>`;
+
+    case 7: return summaryHTML();
+  }
+}
+
+function summaryHTML() {
+  const d = state;
+  const date = new Date().toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric"});
+  const gpa = `G${d.gravida} P${d.para} A${d.abortion} C${d.csection}`;
+  const painStr = d.painTouched ? `${d.pain}/10 (${vasLabel(d.pain)})` : "미입력";
+  const cx = arr => arr.filter(Boolean).join(", ") || "—";
+  const v = val => val || "—";
+
+  return `
+    <div class="section-title">문진 요약</div>
+    <div style="margin-bottom:14px">
+      <span class="badge-info">📋 접수 시 이 화면을 보여주세요</span>
+      <div style="font-size:12px;color:#888">작성일: ${date}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-section">
+        <div class="summary-section-title">기본 정보</div>
+        <div class="summary-row"><span class="summary-lbl">나이</span><span class="summary-val">${v(d.age)} 세</span></div>
+        <div class="summary-row"><span class="summary-lbl">폐경 여부</span><span class="summary-val">${v(d.menopause)}</span></div>
+      </div>
+      <div class="summary-section">
+        <div class="summary-section-title">증상</div>
+        <div class="summary-row"><span class="summary-lbl">주증상</span><span class="summary-val">${cx([...d.complaints.filter(c=>c!=="기타"),d.complaintEtc])}</span></div>
+        <div class="summary-row"><span class="summary-lbl">증상 기간</span><span class="summary-val">${d.duration ? d.duration+d.durationUnit : "—"}</span></div>
+        <div class="summary-row"><span class="summary-lbl">VAS 통증</span><span class="summary-val">${painStr}</span></div>
+        ${d.symptomDetail?`<div class="summary-row"><span class="summary-lbl">증상 세부</span><span class="summary-val">${d.symptomDetail}</span></div>`:''}
+      </div>
+      <div class="summary-section">
+        <div class="summary-section-title">월경력</div>
+        <div class="summary-row"><span class="summary-lbl">마지막 월경일</span><span class="summary-val">${d.lmp ? new Date(d.lmp).toLocaleDateString("ko-KR") : "—"}</span></div>
+        <div class="summary-row"><span class="summary-lbl">월경 주기</span><span class="summary-val">${v(d.cycle)}</span></div>
+        <div class="summary-row"><span class="summary-lbl">생리통</span><span class="summary-val">${v(d.dysmenorrhea)}</span></div>
+        <div class="summary-row"><span class="summary-lbl">무월경</span><span class="summary-val">${v(d.amenorrhea)}</span></div>
+      </div>
+      <div class="summary-section">
+        <div class="summary-section-title">산과력</div>
+        <div class="summary-row"><span class="summary-lbl">G / P / A / C</span><span class="summary-val">${gpa}</span></div>
+      </div>
+      <div class="summary-section">
+        <div class="summary-section-title">과거력 · 약물</div>
+        <div class="summary-row"><span class="summary-lbl">부인과 병력</span><span class="summary-val">${cx([...d.gynHx.filter(c=>c!=="기타"),d.gynHxEtc])}</span></div>
+        <div class="summary-row"><span class="summary-lbl">복용 약물</span><span class="summary-val">${cx([...d.meds.filter(c=>c!=="기타"),d.medEtc])}</span></div>
+        <div class="summary-row"><span class="summary-lbl">알레르기</span><span class="summary-val">${v(d.allergy)}</span></div>
+      </div>
+      <div class="summary-section">
+        <div class="summary-section-title">가족력</div>
+        <div class="summary-row"><span class="summary-lbl">가족력</span><span class="summary-val">${cx([...d.famHx.filter(c=>c!=="기타"),d.famHxEtc])}</span></div>
+        ${d.notes?`<div class="summary-row"><span class="summary-lbl">추가 사항</span><span class="summary-val">${d.notes}</span></div>`:''}
+      </div>
+    </div>`;
+}
+
+function setState(key, val) { state[key] = val; renderButtons(); }
+function toggleArr(key, val) {
+  const arr = state[key];
+  state[key] = arr.includes(val) ? arr.filter(x=>x!==val) : [...arr, val];
+  render();
+}
+
+function canNext() {
+  if(currentStep===0) return state.age && state.menopause;
+  if(currentStep===1) return state.complaints.length > 0;
+  return true;
+}
+
+function render() {
+  document.getElementById("content").innerHTML = stepContent(currentStep);
+  document.getElementById("step-name").textContent = STEPS[currentStep];
+  document.getElementById("step-count").textContent = (currentStep+1)+" / "+STEPS.length;
+  document.getElementById("pbar").style.width = ((currentStep+1)/STEPS.length*100)+"%";
+  renderButtons();
+}
+
+function renderButtons() {
+  const row = document.getElementById("btn-row");
+  if(currentStep === STEPS.length-1) {
+    row.innerHTML = `
+      <button class="btn-primary" onclick="window.print()">🖨 인쇄 / 저장</button>
+      <button class="btn-outline" onclick="resetForm()">다시 작성</button>`;
+    return;
+  }
+  const back = currentStep>0 ? `<button class="btn-secondary" onclick="go(-1)">이전</button>` : '';
+  const next = canNext()
+    ? `<button class="btn-primary" onclick="go(1)">${currentStep===STEPS.length-2?'완료 · 요약 보기':'다음 →'}</button>`
+    : `<button class="btn-primary" disabled>${currentStep===STEPS.length-2?'완료 · 요약 보기':'다음 →'}</button>`;
+  row.innerHTML = back + next;
+}
+
+function go(dir) {
+  currentStep = Math.max(0, Math.min(STEPS.length-1, currentStep+dir));
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function resetForm() {
+  state = {age:"",menopause:"",complaints:[],complaintEtc:"",duration:"",durationUnit:"일",pain:5,painTouched:false,symptomDetail:"",lmp:"",cycle:"",dysmenorrhea:"",amenorrhea:"",gravida:0,para:0,abortion:0,csection:0,gynHx:[],gynHxEtc:"",meds:[],medEtc:"",allergy:"",famHx:[],famHxEtc:"",notes:""};
+  currentStep=0;
+  render();
+}
+
+// PWA install
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').style.display='flex';
+});
+document.addEventListener('click', e => {
+  if(e.target.id==='install-btn' && deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{ document.getElementById('install-banner').style.display='none'; deferredPrompt=null; });
+  }
+});
+
+// Service Worker
+if('serviceWorker' in navigator) {
+  const sw = `
+    const CACHE='gyn-v1';
+    const ASSETS=['/'];
+    self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
+    self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));
+  `;
+  const blob = new Blob([sw],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob));
+}
+
+render();
+</script>
+</body>
+</html>
